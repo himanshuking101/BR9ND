@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AYESHA BOT | Messenger Control</title>
+<style>
+:root{color-scheme:dark;--cyan:#00f5e9;--pink:#ff35a6;--green:#00ff85}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#25103b,#05060b 55%);color:#d9ffff;font-family:Arial,sans-serif;padding:22px}
+.wrap{max-width:900px;margin:auto}.hero,.panel{border:2px solid var(--cyan);border-radius:18px;padding:22px;margin-bottom:18px;background:#05070be8;box-shadow:0 0 18px #00f5e955}
+.hero{text-align:center;border-color:var(--green)}h1{letter-spacing:5px;color:#e85bff;margin:8px 0}h2{color:var(--cyan);letter-spacing:2px}p{color:#9bcaca}.status{color:var(--green);font-weight:bold}
+label{display:block;margin:12px 0 6px;color:#9ffff8}input,textarea{width:100%;padding:12px;background:#090e16;color:white;border:1px solid #00dccc;border-radius:9px;font-size:16px}
+textarea{min-height:90px;resize:vertical}.rule{border:1px solid #53305b;border-radius:12px;padding:14px;margin:12px 0}
+button{border:0;border-radius:10px;padding:12px 18px;margin:8px 6px 0 0;font-weight:bold;background:linear-gradient(90deg,#00e7a2,#00c8ff);color:#001014;font-size:15px}
+button.remove{background:#ff4d91;color:#21000e}.row{display:grid;grid-template-columns:1fr 2fr;gap:12px}@media(max-width:600px){.row{grid-template-columns:1fr}body{padding:12px}}
+.small{font-size:13px;color:#83a5a5}
+</style></head>
+<body><main class="wrap">
+<section class="hero"><h1>AYESHA BOT</h1><p>ADVANCED MESSENGER AUTO REPLY CONTROL</p><div class="status" id="status">● Dashboard ready</div></section>
+<section class="panel"><h2>MESSAGE RULES</h2><p>Add keywords and the reply the bot should send when a message contains that keyword.</p>
+<div id="rules"></div><button onclick="addRule()">+ Add Rule</button><button onclick="saveRules()">Save Rules</button><p class="small" id="result">Changes are saved on the server's local storage.</p></section>
+<section class="panel"><h2>SERVER STATUS</h2><p id="health">Checking server...</p><p class="small">Webhook endpoint: <code>/webhook</code></p></section>
+</main>
+<script>
+let rules=[];
+function render(){const box=document.getElementById('rules');box.innerHTML='';rules.forEach((r,i)=>{const div=document.createElement('div');div.className='rule';div.innerHTML=`<div class="row"><div><label>Keyword</label><input data-k="${i}" value=""></div><div><label>Automatic reply</label><textarea data-r="${i}"></textarea></div></div><button class="remove" onclick="removeRule(${i})">Remove</button>`;box.appendChild(div);div.querySelector(`[data-k="${i}"]`).value=r.keyword;div.querySelector(`[data-r="${i}"]`).value=r.reply;});}
+function collect(){rules=rules.map((r,i)=>({keyword:document.querySelector(`[data-k="${i}"]`)?.value??r.keyword,reply:document.querySelector(`[data-r="${i}"]`)?.value??r.reply}));}
+function addRule(){collect();rules.push({keyword:'',reply:''});render()}
+function removeRule(i){collect();rules.splice(i,1);render()}
+async function load(){try{const [r,h]=await Promise.all([fetch('/api/rules'),fetch('/health')]);if(!r.ok)throw Error('Could not load rules');rules=await r.json();render();const data=await h.json();document.getElementById('health').textContent=data.ok?'● Server online':'Server unavailable';document.getElementById('status').textContent='● Connected to server';}catch(e){document.getElementById('health').textContent=e.message;document.getElementById('status').textContent='● Connection issue';}}
+async function saveRules(){collect();const res=await fetch('/api/rules',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rules})});const data=await res.json();document.getElementById('result').textContent=res.ok?`Saved ${data.count} rules.`:(data.error||'Save failed');}
+load();
+</script></body></html>
